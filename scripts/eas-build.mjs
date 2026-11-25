@@ -21,12 +21,12 @@ if (git.stdout?.trim() !== "true")
     env.EAS_PROJECT_ROOT = cwd;
 }
 
-const args = ["--yes", "eas-cli@27.11.0", "build", "--platform", platform, "--profile", profile];
+const args = ["--yes", "eas-cli@latest", "build", "--platform", platform, "--profile", profile];
 const options = { cwd, env, stdio: "inherit" };
-// Windows installs npx as a command script. The platform and profile are allowlisted above.
+// Windows installs pnpx as a command script. The platform and profile are allowlisted above.
 const result = process.platform === "win32"
-    ? spawnSync(`npx.cmd ${args.join(" ")}`, { ...options, shell: true })
-    : spawnSync("npx", args, options);
+    ? spawnSync(`pnpx.cmd ${args.join(" ")}`, { ...options, shell: true })
+    : spawnSync("pnpx", args, options);
 if (result.error)
     throw result.error;
 process.exitCode = result.status ?? 1;

@@ -30,7 +30,7 @@ Run the pnpm build scripts from the project root. The app configuration targets 
 
 Development builds use Metro. Preview builds include the JavaScript bundle and produce an installable APK on Android. Production builds use store distribution and increment the platform build number on Expo. For iOS internal distribution, register your test devices and use the signing prompts from EAS CLI. [Expo build profiles](https://docs.expo.dev/build/eas-json/) · [App version management](https://docs.expo.dev/build-reference/app-versions/)
 
-In the Expo project dashboard, set `EXPO_PUBLIC_TELEGRAM_API_ID` and `EXPO_PUBLIC_TELEGRAM_API_HASH` in each EAS environment you plan to use. The profile selects the environment with the same name. The root `.env` is for Metro and local builds. The upload excludes local environment files, signing files, and generated native projects. EAS regenerates Android and iOS from `app.json`. [EAS environment variables](https://docs.expo.dev/eas/environment-variables/) · [EAS upload exclusions](https://docs.expo.dev/build-reference/easignore/)
+In the Expo project dashboard, set `EXPO_PUBLIC_TELEGRAM_API_ID` and `EXPO_PUBLIC_TELEGRAM_API_HASH` in the EAS environment selected by the build profile. The build checks both variables before bundling so an APK or iOS build cannot ship without sign-in configuration. Rebuild existing standalone installs after changing these variables. The root `.env` is for Metro and local builds. The upload excludes local environment files, signing files, and generated native projects. EAS regenerates Android and iOS from `app.json`. [EAS environment variables](https://docs.expo.dev/eas/environment-variables/) · [EAS upload exclusions](https://docs.expo.dev/build-reference/easignore/)
 
 The scripts use EAS CLI 27.11.0. In a checkout without Git metadata, they automatically select EAS's no-VCS mode and package the project root.
 
@@ -41,6 +41,20 @@ Commit the root app to GitHub, including `app.json`, `eas.json`, `package.json`,
 In [TeleClean's Expo GitHub settings](https://expo.dev/accounts/iboumbrel/projects/teleclean/github), install the Expo GitHub App, link the repository, and leave **Base directory** blank to use the repository root. Clear any previous `mobile` setting. [Expo GitHub App setup](https://docs.expo.dev/build/building-from-github/)
 
 Before using **Build from GitHub**, complete one successful EAS build through the CLI for each platform you want to build from GitHub. This lets you set up the platform's signing credentials in EAS. Set the Telegram variables in the Expo environment for the profile you intend to use. Then select the branch, platform, and profile on the Expo **Builds** page. [Expo GitHub build prerequisites](https://docs.expo.dev/build/building-from-github/#prerequisites)
+
+### EAS Workflows
+
+The GitHub triggers below apply once the repository is linked in Expo and the workflow files are on the default branch. [Expo Workflows setup](https://docs.expo.dev/eas/workflows/get-started/#automate-workflows-with-github-events)
+
+| Workflow | GitHub trigger | Behavior |
+| --- | --- | --- |
+| `development.yml` | Pull requests and pushes to `main` | Runs type-checking, lint, and tests. Builds only the missing Android, iOS device, and iOS Simulator development clients. |
+| `preview.yml` | Pushes to any branch | Feature branches publish to `preview/<branch>` for compatible development clients. On `main`, each platform either gets a new standalone preview build or an update on the shared `preview` channel. The standalone previews target Android and iOS Simulator. |
+| `production.yml` | Pushes to `main` | For each platform, builds and submits a new store binary if needed. If a compatible store build exists, publishes an OTA update to the `production` channel. |
+
+Expo Fingerprint checks compatibility per platform and build profile. JavaScript-only changes can reuse the matching native build. OTA updates require a new install that includes Expo Update and the appropriate runtime. The Android and iOS preview and production updates each use their matching Expo environment and validate the Telegram API settings before publishing. [Expo Fingerprint](https://docs.expo.dev/versions/latest/sdk/fingerprint/) · [Expo Update runtime versions](https://docs.expo.dev/eas-update/runtime-versions/)
+
+Before activating the GitHub triggers, configure EAS build signing for device and store binaries. Register iOS development devices and provision the development profile. Production submission requires a Google Play service account for Android and an App Store Connect API key and `submit.production.ios.ascAppId` in `eas.json` for iOS. Store binaries are uploaded through Expo Submit. Review and release new store versions in the store consoles as appropriate. [Google Play submission](https://docs.expo.dev/submit/android/) · [App Store submission](https://docs.expo.dev/submit/ios/)
 
 ## Cleaning
 
@@ -70,6 +84,6 @@ pnpm bundle
 
 Automated cleaning and session tests use mocked Telegram or local storage adapters. Development builds expose **Developer transport check** on the login screen. The probe performs secure randomness, a direct Telegram connection and an in-memory session round-trip without account sign-in or chat changes.
 
-Verified on the Android 17 x86-64 emulator with the TeleClean development APK and Expo Go 58.0.6. The login screen loaded and the probe passed secure randomness, 64-bit ID and Unicode encoding, direct Telegram WebSocket connection, and session serialization. Android and iOS Metro bundles were generated. iOS native builds and device runtime require a macOS environment. Live Telegram sign-in, revocation, and cleaning were left for an authorized test account.
+Verified on the Android 17 x86-64 emulator with the TeleClean development APK and Expo Go 58.0.6. The login screen loaded and the probe passed secure randomness, 64-bit ID and Unicode encoding, direct Telegram WebSocket connection, and session serialization. Submitting a deliberately invalid phone number from both the development APK and the standalone EAS preview APK displayed Telegram's rejection. Android and iOS Metro bundles were generated. Running an iOS Simulator build requires macOS. Full Telegram sign-in, revocation, and cleaning still require an authorized test account.
 
 An x86-64 Android development APK was built on Windows with JDK 21, Android SDK and Build Tools 37, NDK 27.1.12297006, and CMake 3.22.1. The local verification build is in `.expo/artifacts/TeleClean-android-debug.apk` and uses Metro. On Android 17, the development launcher may ask for nearby-device access to connect to the local Metro server.

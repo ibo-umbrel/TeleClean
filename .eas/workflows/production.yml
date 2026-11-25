@@ -1,0 +1,90 @@
+name: TeleClean production
+
+on:
+  push:
+    branches: [main]
+
+defaults:
+  image: sdk-58
+  tools:
+    node: '24'
+    pnpm: '11.4.0'
+
+jobs:
+  fingerprint:
+    type: fingerprint
+    environment: production
+  get_android_build:
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: android
+      profile: production
+      channel: production
+      distribution: store
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+  get_ios_build:
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: production
+      channel: production
+      distribution: store
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+  build_android:
+    name: Build Android for Google Play
+    type: build
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    params:
+      platform: android
+      profile: production
+  build_ios:
+    name: Build iOS for the App Store
+    type: build
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: production
+  submit_android:
+    name: Submit to Google Play
+    type: submit
+    needs: [build_android]
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      profile: production
+  submit_ios:
+    name: Submit to the App Store
+    type: submit
+    needs: [build_ios]
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
+  update_android:
+    name: Publish Android production update
+    type: update
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    environment: production
+    params:
+      platform: android
+      channel: production
+    hooks:
+      before_update:
+        - run: node --import tsx scripts/check-telegram-config.ts
+  update_ios:
+    name: Publish iOS production update
+    type: update
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    environment: production
+    params:
+      platform: ios
+      channel: production
+    hooks:
+      before_update:
+        - run: node --import tsx scripts/check-telegram-config.ts

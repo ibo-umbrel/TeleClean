@@ -1,0 +1,77 @@
+name: TeleClean development
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+
+defaults:
+  image: sdk-58
+  tools:
+    node: '24'
+    pnpm: '11.4.0'
+
+jobs:
+  check:
+    name: Type-check, lint, and test
+    environment: development
+    steps:
+      - uses: eas/checkout
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm lint
+      - run: pnpm test
+  fingerprint:
+    type: fingerprint
+    environment: development
+    needs: [check]
+  get_android_build:
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: android
+      profile: development
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+  get_ios_device_build:
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: development
+      simulator: false
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+  get_ios_simulator_build:
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: development-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+  build_android:
+    name: Build Android development client
+    type: build
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    params:
+      platform: android
+      profile: development
+  build_ios_device:
+    name: Build iOS device development client
+    type: build
+    needs: [get_ios_device_build]
+    if: ${{ !needs.get_ios_device_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: development
+  build_ios_simulator:
+    name: Build iOS Simulator development client
+    type: build
+    needs: [get_ios_simulator_build]
+    if: ${{ !needs.get_ios_simulator_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: development-simulator

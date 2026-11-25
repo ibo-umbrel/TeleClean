@@ -10,8 +10,11 @@
       "android",
       "ios"
     ],
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "updates": {
-      "enabled": false
+      "url": "https://u.expo.dev/a58ed215-abfe-4b26-b189-2dcbe3995e61"
     },
     "android": {
       "package": "com.teleclean.mobile",
@@ -21,7 +24,10 @@
       ]
     },
     "ios": {
-      "bundleIdentifier": "com.teleclean.mobile"
+      "bundleIdentifier": "com.teleclean.mobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "plugins": [
       "expo-router",

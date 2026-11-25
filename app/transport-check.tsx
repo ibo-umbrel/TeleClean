@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Redirect } from "expo-router";
-import { telegramConfiguration } from "../src/telegram/client";
+import { telegramConfiguration } from "../src/telegram/configuration";
 import { verifyLocalRuntime, verifyTelegramTransport } from "../src/telegram/probe";
 import { Action, Copy, Page } from "../src/ui/components";
 

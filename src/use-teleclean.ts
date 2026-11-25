@@ -3,7 +3,8 @@ import { AppState } from "react-native";
 import { CleaningEvent, emptyCounts, findChats, interruptedSummary, type Category, type Chat, type Counts, type Summary } from "./cleaning/event";
 import { sessionStorage, verifyDevice } from "./native/device";
 import { defaultRememberChoice, type Preference, type SessionChoice } from "./session/storage";
-import { createTelegramClient, telegramConfiguration } from "./telegram/client";
+import { createTelegramClient } from "./telegram/client";
+import { telegramConfiguration } from "./telegram/configuration";
 import { TelegramChats, telegramError, unauthorized } from "./telegram/chats";
 import { handleSessionChoice, readAccount, revokeAuthorization, signIn, type Account, type Connection, type LoginChallenge } from "./telegram/session";
 

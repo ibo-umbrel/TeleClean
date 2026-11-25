@@ -4,7 +4,7 @@ import { Link } from "expo-router";
 import * as ScreenCapture from "expo-screen-capture";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { actionLabels, categories, categoryOf, type Chat, type Counts } from "../src/cleaning/event";
-import { telegramConfiguration } from "../src/telegram/client";
+import { telegramConfiguration } from "../src/telegram/configuration";
 import { useTeleClean } from "../src/use-teleclean";
 import { Action, Card, Copy, DialogPanel, Field, layout, Page, Spinner, usePalette } from "../src/ui/components";
 

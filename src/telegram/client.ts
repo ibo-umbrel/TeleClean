@@ -1,5 +1,6 @@
 import { TelegramClient, WebSocketTransport } from "teleproto";
 import { StringSession } from "teleproto/sessions";
+import { telegramConfiguration } from "./configuration";
 
 class SecureWebSocketTransport extends WebSocketTransport
 {
@@ -9,15 +10,6 @@ class SecureWebSocketTransport extends WebSocketTransport
             throw new Error("Telegram must use a secure connection to a Telegram data center.");
         return new WebSocket(url, protocols);
     }
-}
-
-export function telegramConfiguration()
-{
-    const id = Number(process.env.EXPO_PUBLIC_TELEGRAM_API_ID);
-    const hash = process.env.EXPO_PUBLIC_TELEGRAM_API_HASH?.trim();
-    return Number.isSafeInteger(id) && id > 0 && hash && /^[a-f0-9]{32}$/i.test(hash)
-        ? { id, hash }
-        : undefined;
 }
 
 export function createTelegramClient(serialized = "")
