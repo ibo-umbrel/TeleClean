@@ -1,9 +1,5 @@
 name: TeleClean production
 
-on:
-  push:
-    branches: [main]
-
 defaults:
   image: sdk-58
   tools:

@@ -1,10 +1,12 @@
 import { Api, type TelegramClient } from "teleproto";
 import type { SentCodeInfo } from "teleproto/client/auth";
 import type { SessionChoice } from "../session/storage";
+import { errorCode, telegramError } from "./chats";
 import { createTelegramClient } from "./client";
 
 export type Connection = ReturnType<typeof createTelegramClient>;
 export type ChallengeKind = "phone code" | "password" | "email address" | "email code";
+type AccountClient = { getMe(): Promise<Api.User> };
 
 export interface LoginChallenge
 {
@@ -15,7 +17,7 @@ export interface LoginChallenge
     readonly resend?: () => Promise<LoginChallenge>;
 }
 
-function phoneChallenge(viaApp?: boolean, info?: SentCodeInfo): LoginChallenge
+function phoneChallenge(ensureConnected: () => Promise<void>, viaApp?: boolean, info?: SentCodeInfo): LoginChallenge
 {
     return {
         kind: "phone code",
@@ -24,25 +26,43 @@ function phoneChallenge(viaApp?: boolean, info?: SentCodeInfo): LoginChallenge
         resendAt: info?.nextType && typeof info.timeout === "number" ? Date.now() + info.timeout * 1000 : undefined,
         resend: info?.nextType ? async () =>
         {
+            await ensureConnected();
             const next = await info.resend();
-            return phoneChallenge(next.type === "app", next);
+            return phoneChallenge(ensureConnected, next.type === "app", next);
         } : undefined,
     };
 }
 
 export async function signIn(
-    connection: Connection,
+    client: Pick<TelegramClient, "start" | "connected" | "connect"> & AccountClient,
     phone: string,
     ask: (challenge: LoginChallenge) => Promise<string>,
     retryChallenge: (error: Error) => void,
 )
 {
-    await connection.client.start({
+    let currentChallenge: ChallengeKind | undefined;
+
+    async function ensureConnected()
+    {
+        // The connection can close while the user switches apps to retrieve a code.
+        if (!client.connected)
+            await client.connect();
+    }
+
+    async function askForAnswer(challenge: LoginChallenge)
+    {
+        currentChallenge = challenge.kind;
+        const answer = await ask(challenge);
+        await ensureConnected();
+        return answer;
+    }
+
+    await client.start({
         phoneNumber: phone,
-        phoneCode: (viaApp, info) => ask(phoneChallenge(viaApp, info)),
-        password: () => ask({ kind: "password", description: "Enter your Telegram two-step verification password." }),
-        emailAddress: () => ask({ kind: "email address", description: "Telegram requires an email address to continue." }),
-        emailVerification: (options) => ask({
+        phoneCode: (viaApp, info) => askForAnswer(phoneChallenge(ensureConnected, viaApp, info)),
+        password: () => askForAnswer({ kind: "password", description: "Enter your Telegram two-step verification password." }),
+        emailAddress: () => askForAnswer({ kind: "email address", description: "Telegram requires an email address to continue." }),
+        emailVerification: (options) => askForAnswer({
             kind: "email code",
             description: options.emailPattern
                 ? `Enter the Telegram code sent to ${options.emailPattern}.`
@@ -52,8 +72,9 @@ export async function signIn(
         acceptTermsOfService: async () => false,
         onError: (error) =>
         {
-            if ("errorMessage" in error && typeof error.errorMessage === "string" &&
-                /^(PHONE_CODE_INVALID|PASSWORD_HASH_INVALID|EMAIL_INVALID|CODE_INVALID)$/.test(error.errorMessage))
+            const code = errorCode(error);
+            if (/^(PHONE_CODE_INVALID|PASSWORD_HASH_INVALID|EMAIL_INVALID|CODE_INVALID)$/.test(code) ||
+                (code === "EMAIL_NOT_ALLOWED" && currentChallenge === "email address"))
             {
                 retryChallenge(error);
                 return;
@@ -61,10 +82,30 @@ export async function signIn(
             throw error;
         },
     });
-    return readAccount(connection.client);
+    return readAccount(client);
 }
 
-export async function readAccount(client: Pick<TelegramClient, "getMe">)
+export function telegramSignInError(error: unknown, fallback: string)
+{
+    const code = errorCode(error);
+    if (code.startsWith("RECAPTCHA_CHECK_"))
+        return "Telegram requires a CAPTCHA that this version of TeleClean cannot complete.";
+
+    if (error instanceof Error)
+    {
+        if (error.message === "Telegram requires a payment to send the login code to this number, which only official apps support")
+            return "Telegram requires the official app to send a login code to this number.";
+        if (error.message.startsWith("No account is registered with this phone number"))
+            return "Use a phone number with an existing Telegram account.";
+        if (/^(WebSocket was closed|Not connected|Cannot send requests while disconnected\.|WebSocket connection to |Connection to dc \d+ was lost)/.test(error.message))
+            return "The connection to Telegram closed. Check your connection and try again.";
+        if (error.message === "A personal Telegram account is required.")
+            return error.message;
+    }
+    return telegramError(error, fallback);
+}
+
+export async function readAccount(client: AccountClient)
 {
     const user = await client.getMe();
     if (user.bot || user.deleted)

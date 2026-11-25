@@ -1,9 +1,8 @@
 name: TeleClean development
 
 on:
-  pull_request: {}
-  push:
-    branches: [main]
+  pull_request:
+    types: [opened, reopened]
 
 defaults:
   image: sdk-58

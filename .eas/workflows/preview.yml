@@ -1,9 +1,5 @@
 name: TeleClean preview
 
-on:
-  push:
-    branches: ['**']
-
 defaults:
   image: sdk-58
   tools:

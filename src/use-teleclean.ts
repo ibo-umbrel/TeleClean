@@ -6,7 +6,7 @@ import { defaultRememberChoice, type Preference, type SessionChoice } from "./se
 import { createTelegramClient } from "./telegram/client";
 import { telegramConfiguration } from "./telegram/configuration";
 import { TelegramChats, telegramError, unauthorized } from "./telegram/chats";
-import { handleSessionChoice, readAccount, revokeAuthorization, signIn, type Account, type Connection, type LoginChallenge } from "./telegram/session";
+import { handleSessionChoice, readAccount, revokeAuthorization, signIn, telegramSignInError, type Account, type Connection, type LoginChallenge } from "./telegram/session";
 
 type Screen = "boot" | "unlock" | "login" | "home" | "settings" | "configure" | "discovering" | "review" | "running" | "results";
 type Dialog = "confirm" | "choice" | "discard" | "revoke" | "revoke-failure" | "erase" | "storage";
@@ -304,25 +304,29 @@ export function useTeleClean()
             }
             const candidate = createTelegramClient();
             cancelLogin.current = false;
+            let verificationStarted = false;
             let verified: Account;
             try
             {
-                verified = await signIn(candidate, phone, (next) => new Promise<string>((accept, reject) =>
+                verified = await signIn(candidate.client, phone, (next) => new Promise<string>((accept, reject) =>
                 {
                     if (cancelLogin.current)
                     {
                         reject(new Error("AUTH_USER_CANCEL"));
                         return;
                     }
+                    verificationStarted = true;
                     prompt.current = { accept, cancel: () => reject(new Error("AUTH_USER_CANCEL")) };
                     setChallenge(next);
-                }), (error) => setMessage(telegramError(error, "Telegram rejected the verification. Try again.")));
+                }), (error) => setMessage(telegramSignInError(error, "Telegram rejected the verification. Try again.")));
             }
             catch (error)
             {
-                await candidate.client.destroy();
+                await candidate.client.destroy().catch(() => {});
                 if (!cancelLogin.current)
-                    setMessage(telegramError(error, "Telegram could not sign you in with this challenge. Check your connection or try again."));
+                    setMessage(telegramSignInError(error, verificationStarted
+                        ? "TeleClean could not finish verification. Start sign-in again and use the newest code."
+                        : "TeleClean could not start Telegram sign-in. Try again."));
                 return;
             }
             finally
@@ -358,6 +362,7 @@ export function useTeleClean()
         if (!pending) return;
         prompt.current = null;
         setChallenge(undefined);
+        setMessage("");
         pending.accept(value);
     }
 

@@ -5,6 +5,7 @@ import * as ScreenCapture from "expo-screen-capture";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { actionLabels, categories, categoryOf, type Chat, type Counts } from "../src/cleaning/event";
 import { telegramConfiguration } from "../src/telegram/configuration";
+import { telegramSignInError } from "../src/telegram/session";
 import { useTeleClean } from "../src/use-teleclean";
 import { Action, Card, Copy, DialogPanel, Field, layout, Page, Spinner, usePalette } from "../src/ui/components";
 
@@ -75,9 +76,9 @@ function Login({ app }: { app: Controller })
             setSecret("");
             app.setMessage("Telegram sent a new code.");
         }
-        catch
+        catch (error)
         {
-            app.setMessage("Telegram could not resend the code. Try again later.");
+            app.setMessage(telegramSignInError(error, "Telegram could not resend the code. Try again later."));
         }
         finally
         {

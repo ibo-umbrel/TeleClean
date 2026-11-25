@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Api, helpers, type TelegramClient } from "teleproto";
 import { classifyChat, TelegramChats, unauthorized } from "../src/telegram/chats";
-import { revokeAuthorization } from "../src/telegram/session";
+import { revokeAuthorization, signIn, telegramSignInError } from "../src/telegram/session";
 
 const id = helpers.returnBigInt("9007199254740997");
 const hash = helpers.returnBigInt("31");
@@ -134,4 +134,45 @@ test("recognizes expired and revoked authorization and requires a confirmed revo
     await revokeAuthorization({ invoke: success });
     const failed: TelegramClient["invoke"] = async () => { throw new Error("Network unavailable"); };
     await assert.rejects(revokeAuthorization({ invoke: failed }), /Network unavailable/);
+});
+
+test("reconnects before returning a login code to Telegram after a dropped connection", async () =>
+{
+    let connected = true;
+    let reconnects = 0;
+    const client = {
+        get connected()
+        {
+            return connected;
+        },
+        async connect()
+        {
+            reconnects++;
+            connected = true;
+            return true;
+        },
+        start: async (parameters?: Parameters<TelegramClient["start"]>[0]) =>
+        {
+            assert.ok(parameters && "phoneNumber" in parameters);
+            assert.equal(await parameters.phoneCode(true), "12345");
+            assert.equal(connected, true);
+        },
+        getMe: async () => person,
+    };
+    const account = await signIn(client, "+15550100123", async (challenge) =>
+    {
+        assert.equal(challenge.kind, "phone code");
+        connected = false;
+        return "12345";
+    }, () => assert.fail("The challenge should succeed"));
+
+    assert.equal(account.id, id.toString());
+    assert.equal(reconnects, 1);
+});
+
+test("distinguishes expired verification and connection failures during sign-in", () =>
+{
+    assert.match(telegramSignInError({ errorMessage: "EMAIL_VERIFY_EXPIRED" }, "Fallback"), /expired/);
+    assert.match(telegramSignInError(new Error("Connection to dc 2 was lost"), "Fallback"), /connection.*closed/);
+    assert.equal(telegramSignInError(new Error("Unexpected error details"), "Fallback"), "Fallback");
 });

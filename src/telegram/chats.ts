@@ -46,7 +46,7 @@ function publicUsernames(entity: Api.User | Api.Channel)
     ])];
 }
 
-function errorCode(error: unknown)
+export function errorCode(error: unknown)
 {
     if (typeof error === "object" && error && "errorMessage" in error &&
         typeof error.errorMessage === "string")
@@ -73,12 +73,24 @@ export function telegramError(error: unknown, fallback: string)
     if (unauthorized(error)) return "This Telegram session expired or was revoked.";
     switch (errorCode(error))
     {
+        case "API_ID_INVALID":
+        case "CONNECTION_API_ID_INVALID":
+        case "API_ID_PUBLISHED_FLOOD": return "Telegram rejected this build's API credentials.";
         case "PHONE_NUMBER_INVALID": return "Telegram rejected this phone number.";
+        case "PHONE_NUMBER_BANNED": return "Telegram has banned this phone number.";
+        case "PHONE_NUMBER_UNOCCUPIED":
+        case "PHONE_NUMBER_APP_SIGNUP_FORBIDDEN": return "Use a phone number with an existing Telegram account.";
+        case "PHONE_NUMBER_FLOOD":
+        case "PHONE_PASSWORD_FLOOD": return "Too many Telegram sign-in attempts. Try again later.";
         case "PHONE_CODE_INVALID": return "That login code is incorrect.";
-        case "PHONE_CODE_EXPIRED": return "That login code expired. Start sign-in again.";
+        case "PHONE_CODE_EXPIRED":
+        case "PHONE_HASH_EXPIRED":
+        case "EMAIL_VERIFY_EXPIRED": return "That login verification expired. Start sign-in again.";
         case "PASSWORD_HASH_INVALID": return "That two-step verification password is incorrect.";
         case "EMAIL_INVALID": return "Telegram rejected this email address.";
+        case "EMAIL_NOT_ALLOWED": return "Telegram cannot use this email address. Try a different one.";
         case "CODE_INVALID": return "That verification code is incorrect.";
+        case "SMS_CODE_CREATE_FAILED": return "Telegram could not send a code by SMS. Open the official Telegram app and try signing in again.";
         case "UPDATE_APP_TO_LOGIN": return "Telegram requires a newer sign-in flow.";
         default: return fallback;
     }

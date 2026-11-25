@@ -44,17 +44,17 @@ Before using **Build from GitHub**, complete one successful EAS build through th
 
 ### EAS Workflows
 
-The GitHub triggers below apply once the repository is linked in Expo and the workflow files are on the default branch. [Expo Workflows setup](https://docs.expo.dev/eas/workflows/get-started/#automate-workflows-with-github-events)
+All three workflows support manual runs. The development pull-request trigger applies once the repository is linked in Expo. [Expo Workflows setup](https://docs.expo.dev/eas/workflows/get-started/)
 
-| Workflow | GitHub trigger | Behavior |
+| Workflow | Trigger | Behavior |
 | --- | --- | --- |
-| `development.yml` | Pull requests and pushes to `main` | Runs type-checking, lint, and tests. Builds only the missing Android, iOS device, and iOS Simulator development clients. |
-| `preview.yml` | Pushes to any branch | Feature branches publish to `preview/<branch>` for compatible development clients. On `main`, each platform either gets a new standalone preview build or an update on the shared `preview` channel. The standalone previews target Android and iOS Simulator. |
-| `production.yml` | Pushes to `main` | For each platform, builds and submits a new store binary if needed. If a compatible store build exists, publishes an OTA update to the `production` channel. |
+| `development.yml` | Manual, or when a pull request opens or reopens | Runs type-checking, lint, and tests. Builds only the missing Android, iOS device, and iOS Simulator development clients. |
+| `preview.yml` | Manual | A run targeting a feature branch publishes to `preview/<branch>` for compatible development clients. A run targeting `main` or using a local upload without a branch builds missing standalone previews or publishes OTA updates on the shared `preview` channel. The standalone previews target Android and iOS Simulator. |
+| `production.yml` | Manual | For each platform, builds and submits a new store binary if needed. If a compatible store build exists, publishes an OTA update to the `production` channel. |
 
 Expo Fingerprint checks compatibility per platform and build profile. JavaScript-only changes can reuse the matching native build. OTA updates require a new install that includes Expo Update and the appropriate runtime. The Android and iOS preview and production updates each use their matching Expo environment and validate the Telegram API settings before publishing. [Expo Fingerprint](https://docs.expo.dev/versions/latest/sdk/fingerprint/) · [Expo Update runtime versions](https://docs.expo.dev/eas-update/runtime-versions/)
 
-Before activating the GitHub triggers, configure EAS build signing for device and store binaries. Register iOS development devices and provision the development profile. Production submission requires a Google Play service account for Android and an App Store Connect API key and `submit.production.ios.ascAppId` in `eas.json` for iOS. Store binaries are uploaded through Expo Submit. Review and release new store versions in the store consoles as appropriate. [Google Play submission](https://docs.expo.dev/submit/android/) · [App Store submission](https://docs.expo.dev/submit/ios/)
+Configure EAS build signing before running jobs that build device and store binaries. Register iOS development devices and provision the development profile. Production submission requires a Google Play service account for Android and an App Store Connect API key and `submit.production.ios.ascAppId` in `eas.json` for iOS. Store binaries are uploaded through Expo Submit. Review and release new store versions in the store consoles as appropriate. [Google Play submission](https://docs.expo.dev/submit/android/) · [App Store submission](https://docs.expo.dev/submit/ios/)
 
 ## Cleaning
 
