@@ -1,0 +1,48 @@
+{
+  "cli": {
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "base": {
+      "corepack": true,
+      "credentialsSource": "remote"
+    },
+    "development": {
+      "extends": "base",
+      "environment": "development",
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "image": "sdk-58"
+      },
+      "ios": {
+        "image": "sdk-58"
+      }
+    },
+    "preview": {
+      "extends": "base",
+      "environment": "preview",
+      "distribution": "internal",
+      "android": {
+        "image": "sdk-58",
+        "buildType": "apk"
+      },
+      "ios": {
+        "image": "sdk-58"
+      }
+    },
+    "production": {
+      "extends": "base",
+      "environment": "production",
+      "distribution": "store",
+      "autoIncrement": true,
+      "android": {
+        "image": "sdk-58",
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "image": "sdk-58"
+      }
+    }
+  }
+}
